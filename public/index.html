@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment | ReyzCloud</title>
+    <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="YOUR_CLIENT_KEY_LU"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #38bdf8; --bg: #020617; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: #f1f5f9;
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+        }
+        .pay-card {
+            background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 40px; border-radius: 32px;
+            width: 100%; max-width: 400px; text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+        }
+        .logo { font-weight: 800; font-size: 24px; color: var(--primary); margin-bottom: 25px; }
+        input {
+            width: 100%; padding: 15px; margin-bottom: 15px;
+            background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; color: white; outline: none;
+        }
+        button {
+            width: 100%; padding: 15px; background: var(--primary);
+            color: #020617; border: none; border-radius: 12px;
+            font-weight: 800; cursor: pointer; transition: 0.3s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(56, 189, 248, 0.3); }
+        #status { margin-top: 15px; font-size: 12px; color: #94a3b8; }
+    </style>
+</head>
+<body>
+
+<div class="pay-card">
+    <div class="logo">REYZCLOUD PAY</div>
+    <input type="text" id="name" placeholder="Nama Lengkap">
+    <input type="number" id="amount" placeholder="Jumlah IDR (Min. 1000)">
+    <button id="pay-btn" onclick="checkout()">BAYAR SEKARANG</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    async function checkout() {
+        const btn = document.getElementById('pay-btn');
+        const name = document.getElementById('name').value;
+        const amount = document.getElementById('amount').value;
+
+        if(!name || !amount) return alert("Data tidak lengkap!");
+
+        btn.innerText = "SINKRONISASI...";
+        btn.disabled = true;
+
+        try {
+            const response = await fetch('/api/create-transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    orderId: 'RC-' + Date.now(),
+                    amount: amount,
+                    customerName: name
+                })
+            });
+
+            const data = await response.json();
+            
+            window.snap.pay(data.token, {
+                onSuccess: function(result) { alert("Pembayaran Berhasil!"); location.reload(); },
+                onPending: function(result) { alert("Selesaikan pembayaran lu!"); },
+                onError: function(result) { alert("Terjadi kesalahan!"); }
+            });
+
+        } catch (err) {
+            alert("Error: " + err.message);
+        } finally {
+            btn.innerText = "BAYAR SEKARANG";
+            btn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>
